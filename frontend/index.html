@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- HUD corner decorations -->
+  <div class="hud-corner top-left"></div>
+  <div class="hud-corner top-right"></div>
+  <div class="hud-corner bottom-left"></div>
+  <div class="hud-corner bottom-right"></div>
+
+  <!-- Scan line overlay -->
+  <div class="scanlines"></div>
+
+  <!-- Side data strips -->
+  <div class="side-strip left">
+    <div class="strip-item">SYS<span id="sys-status">ONLINE</span></div>
+    <div class="strip-item">NET<span id="net-status">ACTIVE</span></div>
+    <div class="strip-item">AI<span>READY</span></div>
+    <div class="strip-dots">
+      <span class="dot active"></span>
+      <span class="dot active"></span>
+      <span class="dot"></span>
+      <span class="dot active"></span>
+      <span class="dot"></span>
+    </div>
+  </div>
+  <div class="side-strip right">
+    <div class="strip-item">MEM<span>16GB</span></div>
+    <div class="strip-item">CPU<span id="cpu-val">—</span></div>
+    <div class="strip-item">TTS<span>ELV</span></div>
+    <div class="strip-dots">
+      <span class="dot active"></span>
+      <span class="dot"></span>
+      <span class="dot active"></span>
+      <span class="dot active"></span>
+      <span class="dot active"></span>
+    </div>
+  </div>
+
+  <!-- Main layout -->
+  <div class="layout">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header-line"></div>
+      <h1 class="title">J.A.R.V.I.S</h1>
+      <p class="subtitle">Just A Rather Very Intelligent System</p>
+      <div class="header-line"></div>
+    </header>
+
+    <!-- Hologram section -->
+    <main class="hologram-section">
+      <div class="hologram-wrapper">
+        <div class="hologram-ring-outer"></div>
+        <canvas id="hologram" width="400" height="400"></canvas>
+      </div>
+      <div class="status-label" id="status-label">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Aguardando...</span>
+      </div>
+    </main>
+
+    <!-- Conversation log -->
+    <footer class="log-section">
+      <div class="log-panel">
+        <div class="log-entry">
+          <div class="log-tag user-tag">VOCÊ</div>
+          <div class="log-text" id="user-text">—</div>
+        </div>
+        <div class="log-divider"></div>
+        <div class="log-entry">
+          <div class="log-tag jarvis-tag">JARVIS</div>
+          <div class="log-text" id="jarvis-text">—</div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- WS connection indicator -->
+  <div class="ws-indicator" id="ws-indicator">
+    <span class="ws-dot" id="ws-dot"></span>
+    <span id="ws-label">CONECTANDO...</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

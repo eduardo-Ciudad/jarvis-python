@@ -1,0 +1,298 @@
+/* ── Reset & base ───────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cyan:      #00d4ff;
+  --cyan-bright:#00ffff;
+  --cyan-dim:  #004466;
+  --blue-dark: #003366;
+  --blue-mid:  #0066aa;
+  --black:     #000000;
+  --bg:        #020b14;
+  --text-dim:  #336688;
+  --glow-sm:   0 0 8px var(--cyan);
+  --glow-md:   0 0 16px var(--cyan), 0 0 32px var(--cyan);
+  --glow-lg:   0 0 20px var(--cyan-bright), 0 0 60px var(--cyan), 0 0 100px #0044aa;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--cyan);
+  font-family: 'Orbitron', 'Rajdhani', monospace;
+}
+
+/* ── Scanlines overlay ──────────────────────────────────────────────────────── */
+.scanlines {
+  position: fixed; inset: 0; z-index: 100; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(0, 212, 255, 0.025) 3px,
+    rgba(0, 212, 255, 0.025) 4px
+  );
+}
+
+/* ── HUD corner brackets ────────────────────────────────────────────────────── */
+.hud-corner {
+  position: fixed; z-index: 200; width: 60px; height: 60px;
+  pointer-events: none;
+}
+.hud-corner::before,
+.hud-corner::after {
+  content: '';
+  position: absolute;
+  background: var(--cyan);
+  box-shadow: var(--glow-sm);
+}
+.hud-corner.top-left    { top: 18px; left: 18px; }
+.hud-corner.top-right   { top: 18px; right: 18px; }
+.hud-corner.bottom-left { bottom: 18px; left: 18px; }
+.hud-corner.bottom-right{ bottom: 18px; right: 18px; }
+
+/* horizontal bar */
+.hud-corner.top-left::before,
+.hud-corner.top-right::before,
+.hud-corner.bottom-left::before,
+.hud-corner.bottom-right::before { height: 2px; width: 40px; }
+
+/* vertical bar */
+.hud-corner.top-left::after,
+.hud-corner.top-right::after,
+.hud-corner.bottom-left::after,
+.hud-corner.bottom-right::after  { width: 2px; height: 40px; }
+
+/* top-left: bars anchored top-left */
+.hud-corner.top-left::before  { top: 0; left: 0; }
+.hud-corner.top-left::after   { top: 0; left: 0; }
+/* top-right: mirrored */
+.hud-corner.top-right::before { top: 0; right: 0; }
+.hud-corner.top-right::after  { top: 0; right: 0; }
+/* bottom-left */
+.hud-corner.bottom-left::before { bottom: 0; left: 0; }
+.hud-corner.bottom-left::after  { bottom: 0; left: 0; }
+/* bottom-right */
+.hud-corner.bottom-right::before { bottom: 0; right: 0; }
+.hud-corner.bottom-right::after  { bottom: 0; right: 0; }
+
+/* ── Side data strips ───────────────────────────────────────────────────────── */
+.side-strip {
+  position: fixed; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 14px;
+  z-index: 150; pointer-events: none;
+  font-family: 'Rajdhani', monospace;
+  font-size: 10px; letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+.side-strip.left  { left: 22px; }
+.side-strip.right { right: 22px; text-align: right; }
+
+.strip-item {
+  display: flex; flex-direction: column; gap: 2px;
+}
+.strip-item span {
+  color: var(--cyan); font-size: 11px; font-weight: 600;
+}
+.strip-dots { display: flex; gap: 5px; margin-top: 4px; }
+.side-strip.right .strip-dots { justify-content: flex-end; }
+.dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--cyan-dim);
+  transition: background 0.4s;
+}
+.dot.active {
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+  animation: dot-pulse 2s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────────── */
+.layout {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between;
+  height: 100vh; padding: 28px 90px;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────────── */
+.header { text-align: center; width: 100%; }
+
+.header-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  margin: 8px 0;
+  box-shadow: var(--glow-sm);
+}
+
+.title {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(28px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  color: var(--cyan-bright);
+  text-shadow: var(--glow-lg);
+  animation: title-breathe 4s ease-in-out infinite;
+}
+@keyframes title-breathe {
+  0%, 100% { text-shadow: var(--glow-lg); }
+  50%       { text-shadow: 0 0 10px var(--cyan), 0 0 30px var(--cyan); }
+}
+
+.subtitle {
+  font-family: 'Rajdhani', monospace;
+  font-size: clamp(10px, 1.4vw, 14px);
+  letter-spacing: 0.3em;
+  color: var(--text-dim);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* ── Hologram section ───────────────────────────────────────────────────────── */
+.hologram-section {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 20px; flex: 1;
+  justify-content: center;
+}
+
+.hologram-wrapper {
+  position: relative;
+  width: 400px; height: 400px;
+}
+
+/* Decorative outer rotating ring (CSS) */
+.hologram-ring-outer {
+  position: absolute; inset: -16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 212, 255, 0.15);
+  animation: spin-slow 20s linear infinite;
+}
+.hologram-ring-outer::before,
+.hologram-ring-outer::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+.hologram-ring-outer::before {
+  inset: 6px;
+  border: 1px dashed rgba(0, 212, 255, 0.1);
+  animation: spin-slow 12s linear infinite reverse;
+}
+.hologram-ring-outer::after {
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  box-shadow: var(--glow-md);
+  top: 50%; left: -4px;
+  transform: translateY(-50%);
+}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+
+#hologram {
+  position: relative; z-index: 10;
+  filter: drop-shadow(0 0 18px rgba(0, 212, 255, 0.5));
+}
+
+/* ── Status label ───────────────────────────────────────────────────────────── */
+.status-label {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Orbitron', monospace;
+  font-size: 13px; letter-spacing: 0.25em;
+  text-transform: uppercase;
+  transition: color 0.5s;
+}
+
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: var(--glow-md);
+  transition: background 0.5s, box-shadow 0.5s;
+  animation: status-blink 1.5s ease-in-out infinite;
+}
+@keyframes status-blink {
+  0%, 100% { opacity: 1; } 50% { opacity: 0.3; }
+}
+
+/* State color overrides applied via JS */
+.status-label.state-ouvindo  { color: var(--cyan-bright); }
+.status-label.state-pensando { color: #0099ff; }
+.status-label.state-falando  { color: #ffffff; text-shadow: var(--glow-sm); }
+.status-label.state-idle     { color: var(--text-dim); }
+
+.status-label.state-ouvindo  .status-dot { background: var(--cyan-bright); box-shadow: 0 0 12px var(--cyan-bright); }
+.status-label.state-pensando .status-dot { background: #0099ff; box-shadow: 0 0 12px #0099ff; }
+.status-label.state-falando  .status-dot { background: #ffffff; box-shadow: 0 0 12px #ffffff; }
+.status-label.state-idle     .status-dot { background: var(--text-dim); box-shadow: none; animation: none; }
+
+/* ── Conversation log ───────────────────────────────────────────────────────── */
+.log-section { width: 100%; max-width: 700px; }
+
+.log-panel {
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  background: rgba(0, 30, 50, 0.5);
+  backdrop-filter: blur(6px);
+  padding: 16px 20px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.log-panel::before {
+  content: 'CONVERSATION LOG';
+  display: block;
+  font-size: 9px; letter-spacing: 0.3em;
+  color: var(--text-dim); margin-bottom: 6px;
+}
+
+.log-entry { display: flex; align-items: flex-start; gap: 12px; }
+
+.log-tag {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px; letter-spacing: 0.2em;
+  padding: 2px 8px;
+  flex-shrink: 0; margin-top: 2px;
+}
+.user-tag {
+  border: 1px solid var(--blue-mid);
+  color: var(--blue-mid);
+}
+.jarvis-tag {
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 6px rgba(0, 212, 255, 0.3);
+}
+
+.log-text {
+  font-family: 'Rajdhani', monospace;
+  font-size: 15px; font-weight: 400;
+  color: rgba(0, 212, 255, 0.8);
+  line-height: 1.5;
+  word-break: break-word;
+  flex: 1;
+  transition: color 0.3s;
+}
+#jarvis-text { color: var(--cyan-bright); }
+
+.log-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.25), transparent);
+}
+
+/* ── WS indicator ───────────────────────────────────────────────────────────── */
+.ws-indicator {
+  position: fixed; bottom: 22px; right: 90px;
+  display: flex; align-items: center; gap: 7px;
+  font-family: 'Rajdhani', monospace;
+  font-size: 10px; letter-spacing: 0.2em;
+  color: var(--text-dim); z-index: 200;
+}
+.ws-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--text-dim);
+  transition: background 0.4s, box-shadow 0.4s;
+}
+.ws-dot.connected {
+  background: #00ff88;
+  box-shadow: 0 0 8px #00ff88;
+}
+.ws-dot.error { background: #ff4444; }

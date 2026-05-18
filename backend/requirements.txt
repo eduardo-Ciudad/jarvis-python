@@ -1,0 +1,8 @@
+anthropic==0.49.0
+faster-whisper==1.1.1
+elevenlabs==1.54.0
+pyaudio==0.2.14
+python-dotenv==1.1.0
+rich==13.9.4
+pygame==2.6.1
+websockets==14.2
