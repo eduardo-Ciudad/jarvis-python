@@ -221,11 +221,13 @@ html, body {
 .status-label.state-pensando { color: #0099ff; }
 .status-label.state-falando  { color: #ffffff; text-shadow: var(--glow-sm); }
 .status-label.state-idle     { color: var(--text-dim); }
+.status-label.state-standby  { color: #1a3a4a; }
 
 .status-label.state-ouvindo  .status-dot { background: var(--cyan-bright); box-shadow: 0 0 12px var(--cyan-bright); }
 .status-label.state-pensando .status-dot { background: #0099ff; box-shadow: 0 0 12px #0099ff; }
 .status-label.state-falando  .status-dot { background: #ffffff; box-shadow: 0 0 12px #ffffff; }
 .status-label.state-idle     .status-dot { background: var(--text-dim); box-shadow: none; animation: none; }
+.status-label.state-standby  .status-dot { background: #0d2030; box-shadow: none; animation: none; }
 
 /* ── Conversation log ───────────────────────────────────────────────────────── */
 .log-section { width: 100%; max-width: 700px; }

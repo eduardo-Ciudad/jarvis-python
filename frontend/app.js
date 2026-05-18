@@ -8,6 +8,7 @@ const TWO_PI = Math.PI * 2;
 
 const STATE_META = {
   idle:         { label: 'Aguardando...',   cls: 'state-idle' },
+  standby:      { label: 'Em espera...',    cls: 'state-standby' },
   ouvindo:      { label: 'Ouvindo...',      cls: 'state-ouvindo' },
   transcrevendo:{ label: 'Transcrevendo...', cls: 'state-ouvindo' },
   pensando:     { label: 'Pensando...',     cls: 'state-pensando' },
@@ -22,7 +23,6 @@ const statusLabel = document.getElementById('status-label');
 const statusText  = document.getElementById('status-text');
 const userText    = document.getElementById('user-text');
 const jarvisText  = document.getElementById('jarvis-text');
-const wsIndicator = document.getElementById('ws-indicator');
 const wsDot       = document.getElementById('ws-dot');
 const wsLabel     = document.getElementById('ws-label');
 
@@ -36,6 +36,7 @@ const cy = H / 2;
 let currentState = 'idle';
 let time = 0;
 let lastTimestamp = null;
+let flashTimer = 0;  // segundos restantes do flash de ativação
 
 // Particles
 const PARTICLE_COUNT = 45;
@@ -68,22 +69,20 @@ let lastBarTime = 0;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function glow(color, size) {
-  ctx.shadowColor = color;
-  ctx.shadowBlur = size;
-}
-function noGlow() {
-  ctx.shadowBlur = 0;
-}
+function glow(color, size) { ctx.shadowColor = color; ctx.shadowBlur = size; }
+function noGlow() { ctx.shadowBlur = 0; }
 
 // ── Draw: shared base circle ─────────────────────────────────────────────────
 
 function drawBase() {
-  const pulse = Math.sin(time * 1.8) * 0.12 + 0.88;
+  const isStandby = currentState === 'standby';
+  const pulse = isStandby
+    ? Math.sin(time * 0.3) * 0.04 + 0.22   // muito lento e fraco
+    : Math.sin(time * 1.8) * 0.12 + 0.88;
+  const dim = isStandby ? 0.22 : 1;
 
-  // Core fill gradient
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 68);
-  g.addColorStop(0,   `rgba(0, 212, 255, ${0.18 * pulse})`);
+  g.addColorStop(0,   `rgba(0, 212, 255, ${0.18 * pulse * dim})`);
   g.addColorStop(0.55, 'rgba(0, 80, 160, 0.06)');
   g.addColorStop(1,    'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
@@ -91,25 +90,22 @@ function drawBase() {
   ctx.arc(cx, cy, 68, 0, TWO_PI);
   ctx.fill();
 
-  // Outer ring
-  glow(C.CYAN, 10 * pulse);
-  ctx.strokeStyle = `rgba(0, 212, 255, ${0.55 * pulse})`;
+  glow(C.CYAN, 10 * pulse * dim);
+  ctx.strokeStyle = `rgba(0, 212, 255, ${0.55 * pulse * dim})`;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(cx, cy, 62, 0, TWO_PI);
   ctx.stroke();
   noGlow();
 
-  // Inner ring
-  ctx.strokeStyle = `rgba(0, 212, 255, ${0.25 * pulse})`;
+  ctx.strokeStyle = `rgba(0, 212, 255, ${0.25 * pulse * dim})`;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.arc(cx, cy, 45, 0, TWO_PI);
   ctx.stroke();
 
-  // Center dot
-  glow(C.BRIGHT, 14);
-  ctx.fillStyle = `rgba(0, 255, 255, ${0.9 * pulse})`;
+  glow(C.BRIGHT, 14 * dim);
+  ctx.fillStyle = `rgba(0, 255, 255, ${0.9 * pulse * dim})`;
   ctx.beginPath();
   ctx.arc(cx, cy, 3.5, 0, TWO_PI);
   ctx.fill();
@@ -119,9 +115,12 @@ function drawBase() {
 // ── Draw: floating particles ─────────────────────────────────────────────────
 
 function drawParticles() {
-  const speedMult = currentState === 'pensando' ? 1.6
+  const speedMult = currentState === 'standby'  ? 0.15
+                  : currentState === 'pensando' ? 1.6
                   : currentState === 'falando'  ? 1.3
                   : 1;
+  const opacityMult = currentState === 'standby' ? 0.25 : 1;
+
   ctx.fillStyle = C.CYAN;
   particles.forEach(p => {
     p.x += p.vx * speedMult;
@@ -130,7 +129,7 @@ function drawParticles() {
     if (p.x > W) p.x = 0;
     if (p.y < 0) p.y = H;
     if (p.y > H) p.y = 0;
-    ctx.globalAlpha = p.opacity;
+    ctx.globalAlpha = p.opacity * opacityMult;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, TWO_PI);
     ctx.fill();
@@ -138,13 +137,31 @@ function drawParticles() {
   ctx.globalAlpha = 1;
 }
 
+// ── Draw: STANDBY ─────────────────────────────────────────────────────────────
+
+function drawStandby() {
+  const rings = [
+    { r: 82,  phase: 0,   speed: 0.2 },
+    { r: 112, phase: 2.1, speed: 0.14 },
+    { r: 145, phase: 4.2, speed: 0.09 },
+  ];
+  rings.forEach(({ r, phase, speed }) => {
+    const a = Math.sin(time * speed + phase) * 0.07 + 0.09;
+    ctx.strokeStyle = `rgba(0, 80, 140, ${a})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TWO_PI);
+    ctx.stroke();
+  });
+}
+
 // ── Draw: IDLE ────────────────────────────────────────────────────────────────
 
 function drawIdle() {
   const rings = [
-    { r: 82,  phase: 0,              speed: 0.9 },
-    { r: 112, phase: Math.PI / 2.5,  speed: 0.6 },
-    { r: 145, phase: Math.PI,        speed: 0.4 },
+    { r: 82,  phase: 0,             speed: 0.9 },
+    { r: 112, phase: Math.PI / 2.5, speed: 0.6 },
+    { r: 145, phase: Math.PI,       speed: 0.4 },
   ];
   rings.forEach(({ r, phase, speed }) => {
     const a = Math.sin(time * speed + phase) * 0.28 + 0.35;
@@ -159,7 +176,6 @@ function drawIdle() {
 // ── Draw: OUVINDO (listening) ─────────────────────────────────────────────────
 
 function drawOuvindo() {
-  // Spawn sonar ring every ~420ms
   if (time - lastSonarTime > 0.42) {
     sonarRings.push({ r: 0, opacity: 1 });
     lastSonarTime = time;
@@ -178,7 +194,6 @@ function drawOuvindo() {
     noGlow();
   });
 
-  // Bright center glow
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 85);
   g.addColorStop(0, 'rgba(0, 255, 255, 0.28)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -191,7 +206,6 @@ function drawOuvindo() {
 // ── Draw: PENSANDO (thinking) ─────────────────────────────────────────────────
 
 function drawPensando() {
-  // Outer dashed rotating ring
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(time * 0.45);
@@ -206,7 +220,6 @@ function drawPensando() {
   noGlow();
   ctx.restore();
 
-  // Inner ring counter-rotating
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(-time * 0.7);
@@ -219,7 +232,6 @@ function drawPensando() {
   ctx.setLineDash([]);
   ctx.restore();
 
-  // Orbiting dots
   orbitalDots.forEach(dot => {
     dot.angle += dot.speed * 0.016;
     const x = cx + Math.cos(dot.angle) * dot.radius;
@@ -233,7 +245,6 @@ function drawPensando() {
     noGlow();
   });
 
-  // Subtle center hex grid overlay (rotating hexagons)
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(time * 0.15);
@@ -241,9 +252,8 @@ function drawPensando() {
   ctx.lineWidth = 1;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TWO_PI;
-    const r = 30;
-    const nx = Math.cos(a) * r;
-    const ny = Math.sin(a) * r;
+    const nx = Math.cos(a) * 30;
+    const ny = Math.sin(a) * 30;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(nx, ny);
@@ -258,7 +268,6 @@ function drawFalando() {
   const INNER_R = 78;
   const MAX_BAR = 52;
 
-  // Randomise targets every ~80ms
   if (time - lastBarTime > 0.08) {
     for (let i = 0; i < BAR_COUNT; i++) {
       if (Math.random() < 0.25) {
@@ -268,7 +277,6 @@ function drawFalando() {
     lastBarTime = time;
   }
 
-  // Smooth interpolation toward targets
   for (let i = 0; i < BAR_COUNT; i++) {
     speakerBars[i] += (speakerTargets[i] - speakerBars[i]) * 0.18;
   }
@@ -283,12 +291,11 @@ function drawFalando() {
 
     const intensity = barH / (8 + MAX_BAR);
     const alpha = 0.35 + intensity * 0.65;
-    const r = Math.round(0 + intensity * 80);
+    const r = Math.round(intensity * 80);
     const g2 = Math.round(180 + intensity * 75);
-    const b = 255;
 
-    glow(`rgb(${r},${g2},${b})`, 6 * intensity);
-    ctx.strokeStyle = `rgba(${r}, ${g2}, ${b}, ${alpha})`;
+    glow(`rgb(${r},${g2},255)`, 6 * intensity);
+    ctx.strokeStyle = `rgba(${r}, ${g2}, 255, ${alpha})`;
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -299,7 +306,6 @@ function drawFalando() {
   ctx.lineCap = 'butt';
   noGlow();
 
-  // Center pulse
   const pulse = 0.75 + Math.sin(time * 8) * 0.25;
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 82);
   g.addColorStop(0, `rgba(0, 212, 255, ${0.38 * pulse})`);
@@ -310,11 +316,25 @@ function drawFalando() {
   ctx.fill();
 }
 
+// ── Draw: activation flash overlay ───────────────────────────────────────────
+
+function drawFlash(dt) {
+  if (flashTimer <= 0) return;
+  flashTimer = Math.max(0, flashTimer - dt);
+  const alpha = (flashTimer / 0.6) * 0.55;
+  const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, W * 0.85);
+  fg.addColorStop(0,   `rgba(0, 255, 255, ${alpha})`);
+  fg.addColorStop(0.4, `rgba(0, 212, 255, ${alpha * 0.4})`);
+  fg.addColorStop(1,   'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = fg;
+  ctx.fillRect(0, 0, W, H);
+}
+
 // ── Main animation loop ───────────────────────────────────────────────────────
 
 function animate(timestamp) {
   if (!lastTimestamp) lastTimestamp = timestamp;
-  const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05); // cap at 50ms
+  const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
   lastTimestamp = timestamp;
   time += dt;
 
@@ -324,12 +344,15 @@ function animate(timestamp) {
   drawBase();
 
   switch (currentState) {
-    case 'idle':          drawIdle();    break;
+    case 'standby':                  drawStandby(); break;
+    case 'idle':                     drawIdle();    break;
     case 'ouvindo':
-    case 'transcrevendo': drawOuvindo(); break;
-    case 'pensando':      drawPensando();break;
-    case 'falando':       drawFalando(); break;
+    case 'transcrevendo':            drawOuvindo(); break;
+    case 'pensando':                 drawPensando();break;
+    case 'falando':                  drawFalando(); break;
   }
+
+  drawFlash(dt);  // always on top
 
   requestAnimationFrame(animate);
 }
@@ -341,11 +364,8 @@ requestAnimationFrame(animate);
 function setState(state) {
   if (!STATE_META[state]) return;
   currentState = state;
-
   const { label, cls } = STATE_META[state];
   statusText.textContent = label;
-
-  // Remove all state classes, add the new one
   statusLabel.className = 'status-label ' + cls;
 }
 
@@ -372,7 +392,7 @@ function connectWS() {
 
   ws.onopen = () => {
     setWsStatus(true);
-    setState('idle');
+    setState('standby');
   };
 
   ws.onmessage = ({ data }) => {
@@ -381,10 +401,15 @@ function connectWS() {
 
     switch (msg.event) {
       case 'idle':
+      case 'standby':
       case 'ouvindo':
       case 'transcrevendo':
       case 'pensando':
         setState(msg.event);
+        break;
+      case 'ativado':
+        flashTimer = 0.6;         // dispara o flash
+        setState('ouvindo');      // transição imediata para ouvindo
         break;
       case 'usuario':
         setUserText(msg.texto);

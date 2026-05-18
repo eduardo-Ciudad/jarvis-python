@@ -6,3 +6,4 @@ python-dotenv==1.1.0
 rich==13.9.4
 pygame==2.6.1
 websockets==14.2
+spotipy==2.25.1
