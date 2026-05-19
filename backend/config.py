@@ -15,8 +15,3 @@ def _require(key: str) -> str:
 ANTHROPIC_API_KEY: str = _require("ANTHROPIC_API_KEY")
 ELEVENLABS_API_KEY: str = _require("ELEVENLABS_API_KEY")
 ELEVENLABS_VOICE_ID: str = _require("ELEVENLABS_VOICE_ID")
-
-# Spotify — opcionais; SpotifyService valida na inicialização
-SPOTIFY_CLIENT_ID: str = os.getenv("SPOTIFY_CLIENT_ID", "")
-SPOTIFY_CLIENT_SECRET: str = os.getenv("SPOTIFY_CLIENT_SECRET", "")
-SPOTIFY_REDIRECT_URI: str = os.getenv("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:8888/callback")

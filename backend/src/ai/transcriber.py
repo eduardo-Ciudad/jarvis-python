@@ -1,5 +1,7 @@
 import os
-from src.ai._whisper_model import model as _model
+from faster_whisper import WhisperModel
+
+_model = WhisperModel("base", device="cpu", compute_type="int8")
 
 
 def transcribe(wav_path: str) -> str:

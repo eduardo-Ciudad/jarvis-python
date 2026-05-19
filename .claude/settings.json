@@ -2,6 +2,9 @@
   "permissions": {
     "allow": [
       "PowerShell(Get-ChildItem \"c:\\\\Users\\\\eduar\\\\jarvis-python\" -ErrorAction SilentlyContinue; if \\(-not \\(Test-Path \"c:\\\\Users\\\\eduar\\\\jarvis-python\"\\)\\) { Write-Host \"Directory does not exist\" })"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\eduar\\jarvis-python\\backend\\src\\integrations"
     ]
   }
 }
